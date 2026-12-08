@@ -62,9 +62,25 @@ def _aggregate_detection(results: list[dict[str, Any]]) -> dict[str, float]:
     fn = sum(int(item["false_negative"]) for item in results)
     precision = tp / (tp + fp) if tp + fp else 1.0
     recall = tp / (tp + fn) if tp + fn else 1.0
+    per_type: dict[str, dict[str, float | int]] = {}
+    for element_type in ("button", "input", "link"):
+        type_rows = [item.get("per_type", {}).get(element_type, {}) for item in results]
+        type_tp = sum(int(item.get("true_positive", 0)) for item in type_rows)
+        type_fp = sum(int(item.get("false_positive", 0)) for item in type_rows)
+        type_fn = sum(int(item.get("false_negative", 0)) for item in type_rows)
+        type_precision = type_tp / (type_tp + type_fp) if type_tp + type_fp else 1.0
+        type_recall = type_tp / (type_tp + type_fn) if type_tp + type_fn else 1.0
+        per_type[element_type] = {
+            "precision": type_precision, "recall": type_recall,
+            "f1": 2 * type_precision * type_recall / (type_precision + type_recall)
+            if type_precision + type_recall else 0.0,
+            "mean_iou": statistics.mean([float(item.get("mean_iou", 0)) for item in type_rows]) if type_rows else 0.0,
+            "true_positive": type_tp, "false_positive": type_fp, "false_negative": type_fn,
+        }
     return {"precision": precision, "recall": recall,
             "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.0,
-            "mean_iou": statistics.mean([float(item["mean_iou"]) for item in results]) if results else 0.0}
+            "mean_iou": statistics.mean([float(item["mean_iou"]) for item in results]) if results else 0.0,
+            "per_type": per_type}
 
 
 async def _collect_pages(include_public: bool, timeout_ms: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

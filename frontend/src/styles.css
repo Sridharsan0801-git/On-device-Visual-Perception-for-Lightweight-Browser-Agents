@@ -184,6 +184,10 @@ td:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; 
 .runtime-stats span { color: #8a958e; font-size: 9px; }
 .runtime-stats strong { color: #354e41; font: 11px var(--mono); }
 .pareto-chart { position: relative; height: 205px; margin: 18px 0 6px; padding: 0 0 22px 24px; }
+.detection-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0 5px; }
+.detection-overview > div { display: grid; gap: 4px; padding-left: 10px; border-left: 2px solid #6f9c7d; }
+.detection-overview strong { color: #355a45; font: 15px var(--mono); }
+.detection-overview span { color: #87938b; font-size: 9px; }
 .pareto-chart svg { width: 100%; height: 100%; overflow: visible; }
 .pareto-chart path { fill: none; stroke: #84968a; stroke-width: 1.2; }
 .pareto-chart path.chart-gridline { stroke: #e6ebe5; stroke-dasharray: 3 4; }
@@ -255,6 +259,7 @@ td:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; 
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .studio-grid { grid-template-columns: 1fr; }
   .runtime-stats { gap: 12px 8px; }
+  .detection-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .waterfall-row { grid-template-columns: 78px minmax(35px, 1fr) 68px; gap: 6px; font-size: 9px; }
   .export-actions { justify-content: flex-start; }
   .verification-card { padding: 12px; }

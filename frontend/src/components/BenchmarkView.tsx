@@ -1,8 +1,16 @@
 import { Activity, ArrowDownToLine, Clock3, Cpu, Gauge, MemoryStick, ShieldCheck } from "lucide-react";
 import { useBenchmark } from "../hooks/useBenchmark";
 
+interface DetectionSummary {
+  precision?: number;
+  recall?: number;
+  f1?: number;
+  mean_iou?: number;
+  per_type?: Record<string, Record<string, number>>;
+}
+
 interface ProfileResult {
-  detection?: Record<string, number>;
+  detection?: DetectionSummary;
   mean_stages?: Record<string, number>;
   scale?: number;
 }
@@ -73,9 +81,14 @@ export default function BenchmarkView() {
         </section>
         <section className="studio-section"><div className="section-heading"><div><div className="section-label">RESOURCE / PRIVACY</div><h2>Runtime envelope</h2></div><ShieldCheck size={17} className="muted-icon" /></div>
           <div className="runtime-stats">
+            <div><MemoryStick size={16} /><span>Baseline RSS</span><strong>{show(metrics.baseline_rss_mb)} MB</strong></div>
             <div><MemoryStick size={16} /><span>Peak RSS</span><strong>{show(metrics.peak_rss_mb)} MB</strong></div>
+            <div><MemoryStick size={16} /><span>Inference Δ</span><strong>{show(metrics.inference_memory_delta_mb)} MB</strong></div>
             <div><Cpu size={16} /><span>Mean CPU</span><strong>{show(metrics.process_cpu_mean_percent)}%</strong></div>
+            <div><Cpu size={16} /><span>Peak CPU</span><strong>{show(metrics.process_cpu_peak_percent)}%</strong></div>
             <div><ShieldCheck size={16} /><span>Raw bytes uploaded</span><strong>{show(metrics.raw_screenshots_uploaded_bytes, 0)} B</strong></div>
+            <div><ShieldCheck size={16} /><span>Raw DOM uploaded</span><strong>{show(metrics.raw_dom_bytes_uploaded, 0)} B</strong></div>
+            <div><ShieldCheck size={16} /><span>Raw PII leaks</span><strong>{show(metrics.raw_pii_leaked_count, 0)}</strong></div>
             <div><Gauge size={16} /><span>PII leakage rate</span><strong>{show(metrics.privacy_leakage_rate_percent)}%</strong></div>
             <div><Activity size={16} /><span>Safe-region preserved</span><strong>{show(metrics.safe_region_preservation_percent)}%</strong></div>
             <div><Clock3 size={16} /><span>Cold / warm</span><strong>{show(metrics.cold_start_ms)} / {show(metrics.warm_start_ms)} ms</strong></div>
@@ -85,6 +98,16 @@ export default function BenchmarkView() {
 
       <section className="studio-section studio-wide"><div className="section-heading"><div><div className="section-label">PROFILE FRONTIER</div><h2>CPU profile comparison</h2></div><span className="muted">Latency vs. detection F1</span></div>
         {profileRows.length ? <>
+          <div className="detection-overview"><div><strong>{show((metrics.detection_precision ?? 0) * 100)}%</strong><span>Precision</span></div>
+            <div><strong>{show((metrics.detection_recall ?? 0) * 100)}%</strong><span>Recall</span></div>
+            <div><strong>{show((metrics.detection_f1 ?? 0) * 100)}%</strong><span>F1</span></div>
+            <div><strong>{show((metrics.detection_mean_iou ?? 0) * 100)}%</strong><span>Mean IoU @ 0.5</span></div>
+          </div>
+          <div className="table-wrap"><table><thead><tr><th>ELEMENT TYPE</th><th>PRECISION</th><th>RECALL</th><th>F1</th><th>MEAN IoU</th></tr></thead><tbody>
+            {Object.entries(profileRows.find(([name]) => name === "balanced_cpu")?.[1].detection?.per_type ?? {})
+              .map(([name, values]) => <tr key={name}><td>{name}</td><td>{show(values.precision * 100)}%</td>
+                <td>{show(values.recall * 100)}%</td><td>{show(values.f1 * 100)}%</td><td>{show(values.mean_iou * 100)}%</td></tr>)}
+          </tbody></table></div>
           <div className="pareto-chart" role="img" aria-label="Pareto chart of profile latency and detection F1">
             <span className="axis-y">F1</span><span className="axis-x">Mean step latency</span>
             <svg viewBox="0 0 640 190" preserveAspectRatio="none">
