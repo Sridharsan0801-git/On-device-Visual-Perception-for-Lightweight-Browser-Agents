@@ -15,6 +15,10 @@ class Settings:
     llm_model: str = ""
     llm_api_key: str = ""
     ocr_backend: str = "rapidocr"
+    local_only: bool = True
+    perception_profile: str = "balanced_cpu"
+    accuracy_budget: float = 0.85
+    latency_budget_ms: float = 800.0
     settle_ms: int = 750
     max_steps: int = 10
 
@@ -28,6 +32,10 @@ class Settings:
             llm_model=os.getenv("LLM_MODEL", ""),
             llm_api_key=os.getenv("LLM_API_KEY", ""),
             ocr_backend=os.getenv("OCR_BACKEND", "rapidocr").lower(),
+            local_only=os.getenv("LOCAL_ONLY", "true").strip().lower() not in {"0", "false", "no", "off"},
+            perception_profile=os.getenv("PERCEPTION_PROFILE", "balanced_cpu").lower(),
+            accuracy_budget=max(0.0, min(float(os.getenv("ACCURACY_BUDGET", "0.85")), 1.0)),
+            latency_budget_ms=max(1.0, float(os.getenv("LATENCY_BUDGET_MS", "800"))),
             settle_ms=max(0, min(int(os.getenv("SETTLE_MS", "750")), 10_000)),
             max_steps=10,
         )

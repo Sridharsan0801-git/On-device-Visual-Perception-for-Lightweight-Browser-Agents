@@ -81,6 +81,7 @@ def build_safe_context(goal: str, elements: list[UIElement]) -> SafeAgentContext
                 visual_id=element.visual_id,
                 safe_text=REDACTION if redact_control else safe_text,
                 role=element.role,
+                element_type=element.element_type,
                 label=_safe_semantic(element.label, sensitive),
                 filled=element.filled,
                 confidence=element.confidence,
@@ -128,7 +129,10 @@ def mask_screenshot(image: np.ndarray, elements: list[UIElement]) -> np.ndarray:
     masked = image.copy()
     height, width = masked.shape[:2]
     for element in elements:
-        if not (SENSITIVE_LABEL.search(f"{element.label} {element.role}") and (element.filled or element.text)):
+        has_sensitive_content = bool(find_pii(f"{element.label} {element.text}"))
+        sensitive_control = bool(SENSITIVE_LABEL.search(f"{element.label} {element.role}") and
+                                 (element.filled or element.text))
+        if not (has_sensitive_content or sensitive_control):
             continue
         x1 = max(0, min(width, element.x))
         y1 = max(0, min(height, element.y))

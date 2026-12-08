@@ -13,7 +13,7 @@ interface Props {
   runId: string | null;
   connected: boolean;
   events: AgentEvent[];
-  onStart: (url: string, goal: string, visible: boolean, planner: string) => Promise<void>;
+  onStart: (url: string, goal: string, visible: boolean, planner: string, profile: string) => Promise<void>;
   onControl: (command: "stop" | "pause" | "resume") => Promise<void>;
 }
 
@@ -21,14 +21,15 @@ export default function AgentRunner({ status, runId, connected, events, onStart,
   const [goal, setGoal] = useState(presets[0].goal);
   const [url, setUrl] = useState(presets[0].url);
   const [visible, setVisible] = useState(true);
-  const [planner, setPlanner] = useState("deterministic");
+  const [planner, setPlanner] = useState("local_only");
+  const [profile, setProfile] = useState("balanced_cpu");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function start() {
     setBusy(true);
     setError("");
-    try { await onStart(url, goal, visible, planner); }
+    try { await onStart(url, goal, visible, planner, profile); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to start run"); }
     finally { setBusy(false); }
   }
@@ -55,9 +56,16 @@ export default function AgentRunner({ status, runId, connected, events, onStart,
           </select>
         </div>
         <div className="setting-row">
-          <label htmlFor="planner">Planner</label>
+          <label htmlFor="planner">Planning mode</label>
           <select id="planner" value={planner} onChange={(event) => setPlanner(event.target.value)}>
-            <option value="deterministic">Deterministic · offline</option><option value="llm">LLM · sanitized context</option>
+            <option value="local_only">Local-only · offline</option><option value="sanitized_llm">Sanitized LLM · optional</option>
+          </select>
+        </div>
+        <div className="setting-row">
+          <label htmlFor="profile">CPU profile</label>
+          <select id="profile" value={profile} onChange={(event) => setProfile(event.target.value)}>
+            <option value="fast_cpu">Fast CPU</option><option value="balanced_cpu">Balanced CPU</option>
+            <option value="high_accuracy_cpu">High accuracy CPU</option><option value="auto_adaptive">Auto adaptive</option>
           </select>
         </div>
         {error && <p className="inline-error">{error}</p>}
@@ -74,6 +82,27 @@ export default function AgentRunner({ status, runId, connected, events, onStart,
       <section className="timeline-pane">
         <div className="section-heading"><div><div className="section-label">LIVE EXECUTION</div><h2>Action timeline</h2></div><div className="status-chip"><span className={`status-mark ${status.toLowerCase()}`} />{status.replaceAll("_", " ")}</div></div>
         {status === "PAUSED_AUTH" && <div className="auth-banner"><strong>Authentication required</strong><span>User authentication required — waiting for user. No credentials were entered.</span></div>}
+        {(() => {
+          const verification = events.slice().reverse().find((event) => event.type === "verification");
+          if (!verification) return null;
+          const before = String(verification.details.before_masked_screenshot ?? "");
+          const after = String(verification.details.after_masked_screenshot ?? "");
+          return <div className="verification-card">
+            <div className="section-heading"><div><div className="section-label">MULTI-SIGNAL CHECK</div><h2>Action verification</h2></div>
+              <span className={`verdict-badge ${String(verification.details.verdict ?? "").toLowerCase()}`}>{String(verification.details.verdict ?? "UNKNOWN").replaceAll("_", " ")}</span>
+            </div>
+            <div className="verification-images">
+              {[{ label: "Before", image: before }, { label: "After", image: after }].map((item) => <div key={item.label}>
+                <span>{item.label}</span>{item.image ? <img src={`data:image/png;base64,${item.image}`} alt={`${item.label} masked observation`} /> : <i>No image</i>}
+              </div>)}
+            </div>
+            <div className="verification-stats"><span>SSIM <b>{Number(verification.details.ssim ?? 1).toFixed(3)}</b></span>
+              <span>Pixel diff <b>{(Number(verification.details.pixel_diff_ratio ?? 0) * 100).toFixed(1)}%</b></span>
+              <span>Confidence <b>{(Number(verification.details.confidence ?? 0) * 100).toFixed(0)}%</b></span>
+            </div>
+            <p>{String(verification.details.message ?? "")}</p>
+          </div>;
+        })()}
         {events.length === 0 ? <div className="empty-state"><Wifi size={24} /><span>Start a run to stream local observations and decisions.</span></div> :
           <ol className="timeline">{events.filter((event) => ["status", "action", "verification", "planner_error"].includes(event.type)).slice().reverse().map((event, index) => <li key={`${event.timestamp}-${index}`} className="timeline-item">
             <span className={`timeline-marker ${event.type}`} />

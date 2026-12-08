@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "adaptive-20261208T165147Z",
+  "created_at": "2026-12-08T16:51:47.875020+00:00",
+  "environment": "Windows 11 · Python 3.14.2 · OCR opencv",
+  "metrics": {
+    "detection_precision": 0.0,
+    "detection_recall": 0.0,
+    "detection_f1": 0.0,
+    "detection_mean_iou": 0.0,
+    "capture_ms": 101.9125,
+    "ocr_ms": 0.0045,
+    "ui_detection_ms": 42.3526,
+    "privacy_mask_ms": 1.6352,
+    "planning_ms": 1.1539,
+    "action_ms": 0.0,
+    "verification_ms": 0.0,
+    "total_step_ms": 147.0587,
+    "cold_start_ms": 42.4244,
+    "warm_start_ms": 0.0,
+    "baseline_rss_mb": 78.40625,
+    "peak_rss_mb": 79.546875,
+    "inference_memory_delta_mb": 1.140625,
+    "process_cpu_mean_percent": 35.25,
+    "process_cpu_peak_percent": 70.5,
+    "system_cpu_mean_percent": 34.0,
+    "system_cpu_peak_percent": 68.0,
+    "raw_screenshots_uploaded_bytes": 0.0,
+    "raw_dom_bytes_uploaded": 0.0,
+    "raw_pii_leaked_count": 0.0,
+    "privacy_leakage_rate_percent": 0.0,
+    "safe_region_preservation_percent": 100.0,
+    "task_success_rate_percent": 100.0,
+    "task_steps_taken": 1.0
+  },
+  "cases": [
+    {
+      "profile": "fast_cpu",
+      "page": "local_travel_form",
+      "ground_truth_count": 7,
+      "status_code": 200,
+      "result": "measured"
+    },
+    {
+      "profile": "balanced_cpu",
+      "page": "local_travel_form",
+      "ground_truth_count": 7,
+      "status_code": 200,
+      "result": "measured"
+    },
+    {
+      "profile": "high_accuracy_cpu",
+      "page": "local_travel_form",
+      "ground_truth_count": 7,
+      "status_code": 200,
+      "result": "measured"
+    },
+    {
+      "name": "local_travel_form",
+      "goal": "submit the local travel registration form",
+      "steps_taken": 1,
+      "success": true,
+      "failure_reason": "",
+      "verification_count": 1
+    }
+  ],
+  "details": {
+    "profiles": {
+      "fast_cpu": {
+        "scale": 0.6,
+        "detection": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "mean_iou": 0.0
+        },
+        "mean_stages": {
+          "capture_ms": 101.91249999843421,
+          "ocr_ms": 0.003999997716164216,
+          "ui_detection_ms": 46.05089999677148,
+          "privacy_mask_ms": 3.0682999968121294,
+          "planning_ms": 1.0345999980927445,
+          "action_ms": 0.0,
+          "verification_ms": 0.0,
+          "total_step_ms": 152.07029998782673,
+          "baseline_rss_mb": 74.703125,
+          "peak_rss_mb": 76.234375,
+          "inference_memory_delta_mb": 1.53125,
+          "process_cpu_mean_percent": 32.15,
+          "process_cpu_peak_percent": 64.3,
+          "system_cpu_mean_percent": 22.9,
+          "system_cpu_peak_percent": 45.8,
+          "cold_start_ms": 46.12269999779528,
+          "warm_start_ms": 0.0
+        },
+        "cases": [
+          {
+            "page": "local_travel_form",
+            "repeat": 0,
+            "inference_ms": 46.12269999779528,
+            "detection": {
+              "true_positive": 0,
+              "false_positive": 1,
+              "false_negative": 7,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "mean_iou": 0.0,
+              "iou_threshold": 0.5
+            },
+            "line_count": 0,
+            "element_count": 3,
+            "stages": {
+              "capture_ms": 101.91249999843421,
+              "ocr_ms": 0.003999997716164216,
+              "ui_detection_ms": 46.05089999677148,
+              "privacy_mask_ms": 3.0682999968121294,
+              "planning_ms": 1.0345999980927445,
+              "action_ms": 0.0,
+              "verification_ms": 0.0,
+              "total_step_ms": 152.07029998782673,
+              "baseline_rss_mb": 74.703125,
+              "peak_rss_mb": 76.234375,
+              "inference_memory_delta_mb": 1.53125,
+              "tracemalloc_peak_mb": 1.0728178024291992,
+              "process_cpu_mean_percent": 32.15,
+              "process_cpu_peak_percent": 64.3,
+              "system_cpu_mean_percent": 22.9,
+              "system_cpu_peak_percent": 45.8,
+              "cold_start_ms": 46.12269999779528
+            }
+          }
+        ]
+      },
+      "balanced_cpu": {
+        "scale": 1.0,
+        "detection": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "mean_iou": 0.0
+        },
+        "mean_stages": {
+          "capture_ms": 101.91249999843421,
+          "ocr_ms": 0.004500001523410901,
+          "ui_detection_ms": 42.35260000132257,
+          "privacy_mask_ms": 1.635199998418102,
+          "planning_ms": 1.1539000006450806,
+          "action_ms": 0.0,
+          "verification_ms": 0.0,
+          "total_step_ms": 147.05870000034338,
+          "baseline_rss_mb": 78.40625,
+          "peak_rss_mb": 79.546875,
+          "inference_memory_delta_mb": 1.140625,
+          "process_cpu_mean_percent": 35.25,
+          "process_cpu_peak_percent": 70.5,
+          "system_cpu_mean_percent": 34.0,
+          "system_cpu_peak_percent": 68.0,
+          "cold_start_ms": 42.424399998708395,
+          "warm_start_ms": 0.0
+        },
+        "cases": [
+          {
+            "page": "local_travel_form",
+            "repeat": 0,
+            "inference_ms": 42.424399998708395,
+            "detection": {
+              "true_positive": 0,
+              "false_positive": 1,
+              "false_negative": 7,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "mean_iou": 0.0,
+              "iou_threshold": 0.5
+            },
+            "line_count": 0,
+            "element_count": 24,
+            "stages": {
+              "capture_ms": 101.91249999843421,
+              "ocr_ms": 0.004500001523410901,
+              "ui_detection_ms": 42.35260000132257,
+              "privacy_mask_ms": 1.635199998418102,
+              "planning_ms": 1.1539000006450806,
+              "action_ms": 0.0,
+              "verification_ms": 0.0,
+              "total_step_ms": 147.05870000034338,
+              "baseline_rss_mb": 78.40625,
+              "peak_rss_mb": 79.546875,
+              "inference_memory_delta_mb": 1.140625,
+              "tracemalloc_peak_mb": 2.9696645736694336,
+              "process_cpu_mean_percent": 35.25,
+              "process_cpu_peak_percent": 70.5,
+              "system_cpu_mean_percent": 34.0,
+              "system_cpu_peak_percent": 68.0,
+              "cold_start_ms": 42.424399998708395
+            }
+          }
+        ]
+      },
+      "high_accuracy_cpu": {
+        "scale": 1.25,
+        "detection": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "mean_iou": 0.0
+        },
+        "mean_stages": {
+          "capture_ms": 101.91249999843421,
+          "ocr_ms": 0.0026000016077887267,
+          "ui_detection_ms": 74.30960000056075,
+          "privacy_mask_ms": 1.9823000002361368,
+          "planning_ms": 2.9481000019586645,
+          "action_ms": 0.0,
+          "verification_ms": 0.0,
+          "total_step_ms": 181.15510000279755,
+          "baseline_rss_mb": 85.03515625,
+          "peak_rss_mb": 85.03515625,
+          "inference_memory_delta_mb": 0.0,
+          "process_cpu_mean_percent": 72.3,
+          "process_cpu_peak_percent": 144.6,
+          "system_cpu_mean_percent": 32.5,
+          "system_cpu_peak_percent": 65.0,
+          "cold_start_ms": 74.41330000074231,
+          "warm_start_ms": 0.0
+        },
+        "cases": [
+          {
+            "page": "local_travel_form",
+            "repeat": 0,
+            "inference_ms": 74.41330000074231,
+            "detection": {
+              "true_positive": 0,
+              "false_positive": 2,
+              "false_negative": 7,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "mean_iou": 0.0,
+              "iou_threshold": 0.5
+            },
+            "line_count": 0,
+            "element_count": 57,
+            "stages": {
+              "capture_ms": 101.91249999843421,
+              "ocr_ms": 0.0026000016077887267,
+              "ui_detection_ms": 74.30960000056075,
+              "privacy_mask_ms": 1.9823000002361368,
+              "planning_ms": 2.9481000019586645,
+              "action_ms": 0.0,
+              "verification_ms": 0.0,
+              "total_step_ms": 181.15510000279755,
+              "baseline_rss_mb": 85.03515625,
+              "peak_rss_mb": 85.03515625,
+              "inference_memory_delta_mb": 0.0,
+              "tracemalloc_peak_mb": 4.663132667541504,
+              "process_cpu_mean_percent": 72.3,
+              "process_cpu_peak_percent": 144.6,
+              "system_cpu_mean_percent": 32.5,
+              "system_cpu_peak_percent": 65.0,
+              "cold_start_ms": 74.41330000074231
+            }
+          }
+        ]
+      }
+    },
+    "tasks": [
+      {
+        "name": "local_travel_form",
+        "goal": "submit the local travel registration form",
+        "steps_taken": 1,
+        "success": true,
+        "failure_reason": "",
+        "verification_count": 1
+      }
+    ],
+    "privacy_audit": {
+      "raw_screenshot_bytes_uploaded": 0,
+      "raw_dom_bytes_uploaded": 0,
+      "raw_pii_leaked_count": 0,
+      "pii_entities_detected": 0,
+      "canary_self_test": {
+        "passed": true,
+        "canary_count": 2,
+        "raw_pii_leaked_count": 0
+      },
+      "outbound_context_bytes": 0
+    },
+    "task_success_rate": 1.0
+  }
+}

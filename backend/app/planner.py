@@ -27,8 +27,22 @@ class DeterministicPlanner:
         context = PrivacyGuard.sanitize(context)
         goal = context.goal.lower()
         elements = list(context.elements)
+        from .nl_command import parse_command, rank_candidates
+
         if any(AUTH_LABEL.search(f"{item.label} {item.role}") for item in elements):
             return PlannerAction(kind=ActionKind.PAUSE_AUTH, reason="Credential control detected")
+        subgoals = parse_command(context.goal)
+        for subgoal in subgoals:
+            ranked = rank_candidates(subgoal.target, elements)
+            if ranked and ranked[0][1] >= 0.28:
+                candidate = ranked[0][0]
+                if subgoal.kind in {"CLICK", "FIND", "NAVIGATE", "SUBMIT", "VERIFY"} and candidate.role in {
+                    "button", "link", "menu_item",
+                }:
+                    return PlannerAction(kind=ActionKind.CLICK, visual_id=candidate.visual_id,
+                                         reason=f"Local {subgoal.kind.lower()} match ({ranked[0][1]:.2f})")
+                if subgoal.kind == "FILL_FORM" and candidate.role in {"textbox", "text_input"}:
+                    return PlannerAction(kind=ActionKind.WAIT, reason="Form fields require explicit non-sensitive values")
         if any(word in goal for word in ("submit", "register", "continue", "next", "save")):
             target = next((item for item in elements if item.role == "button"), None)
             if target:
@@ -68,6 +82,8 @@ class LLMPlanner:
         self.config = config
 
     async def plan(self, context: SafeAgentContext) -> PlannerAction:
+        if self.config.local_only:
+            raise PlannerError("LLM planner unavailable: LOCAL_ONLY is enabled and outbound requests are blocked")
         context = PrivacyGuard.sanitize(context)
         if not self.config.llm_base_url or not self.config.llm_model:
             raise PlannerError("LLM mode is unavailable: configure LLM_BASE_URL and LLM_MODEL on the server")
@@ -109,8 +125,10 @@ class LLMPlanner:
 
 
 def get_planner(mode: str, config: Settings = settings) -> Planner:
-    if mode == "deterministic":
+    if mode in {"deterministic", "local_only"}:
         return DeterministicPlanner()
-    if mode == "llm":
+    if mode in {"llm", "sanitized_llm"}:
+        if config.local_only:
+            raise PlannerError("LOCAL_ONLY is enabled: sanitized_llm is unavailable")
         return LLMPlanner(config)
     raise PlannerError(f"Unsupported planner mode: {mode}")

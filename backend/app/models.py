@@ -16,6 +16,7 @@ class UIElement(BaseModel):
     visual_id: str
     text: str = ""
     role: str = "unknown"
+    element_type: str = "unknown"
     label: str = ""
     filled: bool = False
     confidence: float = Field(ge=0, le=1)
@@ -31,6 +32,7 @@ class SafeVisualElement(BaseModel):
     visual_id: str = Field(pattern=r"^visual_[1-9][0-9]*$")
     safe_text: str = ""
     role: str = "unknown"
+    element_type: str = "unknown"
     label: str = ""
     filled: bool = False
     confidence: float = Field(ge=0, le=1)
@@ -103,7 +105,24 @@ class RunMetrics(BaseModel):
     privacy_ms: float = 0
     planner_ms: float = 0
     verification_ms: float = 0
+    capture_ms: float = 0
+    ocr_ms: float = 0
+    ui_detection_ms: float = 0
+    privacy_mask_ms: float = 0
+    planning_ms: float = 0
+    action_ms: float = 0
+    total_step_ms: float = 0
+    baseline_rss_mb: float = 0
+    peak_rss_mb: float = 0
+    inference_memory_delta_mb: float = 0
+    tracemalloc_peak_mb: float = 0
+    process_cpu_mean_percent: float = 0
+    process_cpu_peak_percent: float = 0
+    system_cpu_mean_percent: float = 0
+    system_cpu_peak_percent: float = 0
     raw_image_bytes_uploaded: Literal[0] = 0
+    raw_dom_bytes_uploaded: Literal[0] = 0
+    outbound_context_bytes: int = 0
 
 
 class AgentEvent(BaseModel):
@@ -131,3 +150,4 @@ class BenchmarkResult(BaseModel):
     environment: str
     metrics: dict[str, float]
     cases: list[dict[str, object]] = Field(default_factory=list)
+    details: dict[str, object] = Field(default_factory=dict)

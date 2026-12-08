@@ -19,7 +19,9 @@ from .models import ActionKind, AgentEvent, AgentStatus, PlannerAction, RunMetri
 from .perception import PerceptionEngine
 from .planner import Planner, PlannerError, get_planner, PrivacyGuardPatterns
 from .privacy import AUTH_LABEL, PrivacyGuard, build_safe_context, mask_screenshot
-from .verifier import authentication_required, verify_transition
+from .privacy_audit import PrivacyTelemetry
+from .profiler import PROFILE_SCALES, ResourceProfiler, apply_profile, choose_adaptive_profile
+from .verifier import authentication_required, verify_transition_detailed
 
 
 MAX_STEPS = 10
@@ -38,6 +40,12 @@ class AgentController:
         self.page: Page | None = None
         self.perception = PerceptionEngine(config.ocr_backend)
         self.used_observations: set[str] = set()
+        self.profile = config.perception_profile
+        self.resolved_profile: str | None = None
+        self.adaptive_measurements: list[dict[str, float | str]] = []
+        self.active_planner_mode = "local_only"
+        self.privacy_telemetry = PrivacyTelemetry()
+        self.resource_profiler = ResourceProfiler()
 
     async def emit(self, event_type: str, **kwargs: object) -> None:
         await self.sink(AgentEvent(type=event_type, run_id=self.run_id, timestamp=time.time(), **kwargs))
@@ -55,13 +63,37 @@ class AgentController:
     async def observe(self, goal: str) -> tuple[ScreenState, RunMetrics]:
         if not self.page:
             raise RuntimeError("Browser page is not active")
-        started = time.perf_counter()
+        capture_started = time.perf_counter()
         raw_png = await self.page.screenshot(full_page=False)
         image = cv2.imdecode(np.frombuffer(raw_png, np.uint8), cv2.IMREAD_COLOR)
         if image is None:
             raise RuntimeError("Local screenshot decode failed")
-        elements, lines, contours = await asyncio.to_thread(self.perception.perceive, image)
-        controls = await self.page.locator("input, button, textarea, select, [role='button']").evaluate_all(
+        capture_ms = (time.perf_counter() - capture_started) * 1000
+        profile = self.resolved_profile or self.profile
+        if profile == "auto_adaptive":
+            profile, self.adaptive_measurements = await asyncio.to_thread(
+                choose_adaptive_profile, image, self.perception,
+                accuracy_budget=self.config.accuracy_budget, latency_budget_ms=self.config.latency_budget_ms,
+            )
+            self.resolved_profile = profile
+        if profile not in PROFILE_SCALES:
+            raise RuntimeError(f"Unsupported CPU perception profile: {profile}")
+        profiled_image = apply_profile(image, profile)
+        perception_started = time.perf_counter()
+        elements, lines, contours, ocr_ms, ui_detection_ms = await asyncio.to_thread(
+            self.perception.perceive_detailed, profiled_image
+        )
+        scale = PROFILE_SCALES[profile]
+        if scale != 1.0:
+            for element in elements:
+                element.x = max(0, round(element.x / scale))
+                element.y = max(0, round(element.y / scale))
+                element.width = max(1, round(element.width / scale))
+                element.height = max(1, round(element.height / scale))
+            contours = [(round(x / scale), round(y / scale), max(1, round(w / scale)), max(1, round(h / scale)))
+                        for x, y, w, h in contours]
+        perception_ms = (time.perf_counter() - perception_started) * 1000
+        controls = await self.page.locator("input, button, textarea, select, a, [role='button'], [role='link']").evaluate_all(
             r"""nodes => nodes.map(node => {
               const rect = node.getBoundingClientRect();
               const type = (node.getAttribute('type') || '').toLowerCase();
@@ -87,9 +119,16 @@ class AgentController:
             )
             if control["tag"] == "select":
                 role = "combobox"
+            element_type = (
+                "password_input" if kind == "password" else "checkbox" if kind == "checkbox"
+                else "radio" if kind == "radio" else "dropdown" if control["tag"] == "select"
+                else "button" if role == "button" else "link" if control["tag"] == "a"
+                else "text_input" if role in {"textbox", "credential"} else "container"
+            )
             label = label or role
             if matching:
                 matching.role = role
+                matching.element_type = element_type
                 matching.label = label
                 matching.filled = bool(control["filled"])
                 if control["value"]:
@@ -97,12 +136,15 @@ class AgentController:
             else:
                 elements.append(UIElement(
                     visual_id=f"visual_{len(elements) + 1}", text=str(control["value"]), role=role,
-                    label=label, filled=bool(control["filled"]), confidence=1.0, x=max(0, x), y=max(0, y),
+                    element_type=element_type, label=label, filled=bool(control["filled"]), confidence=1.0,
+                    x=max(0, x), y=max(0, y),
                     width=width, height=height,
                 ))
-        perception_ms = (time.perf_counter() - started) * 1000
         privacy_started = time.perf_counter()
         context = PrivacyGuard.sanitize(build_safe_context(goal, elements))
+        privacy_audit = self.privacy_telemetry.observe_context(
+            context, sanitized_llm=self.active_planner_mode == "sanitized_llm"
+        )
         masked = mask_screenshot(image, elements)
         encoded, buffer = cv2.imencode(".png", masked)
         if not encoded:
@@ -135,10 +177,14 @@ class AgentController:
             masked_screenshot=state.masked_screenshot, elements=display_elements,
             details={"screen_width": image.shape[1], "screen_height": image.shape[0],
                      "contours": [{"x": x, "y": y, "width": w, "height": h} for x, y, w, h in contours],
-                     "browser_source": self.browser.browser_source, "line_count": len(lines)},
-            metrics=RunMetrics(perception_ms=perception_ms, privacy_ms=privacy_ms),
+                     "browser_source": self.browser.browser_source, "line_count": len(lines),
+                     "profile": profile, "adaptive_measurements": self.adaptive_measurements,
+                     "privacy_audit": privacy_audit},
+            metrics=RunMetrics(perception_ms=perception_ms, privacy_ms=privacy_ms, capture_ms=capture_ms,
+                               ocr_ms=ocr_ms, ui_detection_ms=ui_detection_ms, privacy_mask_ms=privacy_ms),
         )
-        return state, RunMetrics(perception_ms=perception_ms, privacy_ms=privacy_ms)
+        return state, RunMetrics(perception_ms=perception_ms, privacy_ms=privacy_ms, capture_ms=capture_ms,
+                                 ocr_ms=ocr_ms, ui_detection_ms=ui_detection_ms, privacy_mask_ms=privacy_ms)
 
     async def execute(self, action: PlannerAction, state: ScreenState) -> str:
         if not self.page:
@@ -165,8 +211,13 @@ class AgentController:
             await self.page.keyboard.press(action.value or "Enter")
         return "visual_perception"
 
-    async def run(self, target_url: str, goal: str, visible: bool = True, planner_mode: str = "deterministic") -> None:
+    async def run(self, target_url: str, goal: str, visible: bool = True, planner_mode: str = "local_only",
+                  profile: str | None = None) -> None:
         status = AgentStatus.RUNNING
+        self.active_planner_mode = planner_mode
+        self.profile = profile or self.config.perception_profile
+        self.resource_profiler.start()
+        self.privacy_telemetry.record_raw_upload()
         await self.emit("status", status=status, details={"message": "Starting local browser"})
         try:
             self.page = await self.browser.start(target_url, visible)
@@ -193,8 +244,9 @@ class AgentController:
                                     details={"message": str(error), "planner_mode": planner_mode})
                     return
                 planner_ms = (time.perf_counter() - planner_started) * 1000
+                metrics = RunMetrics(planner_ms=planner_ms, planning_ms=planner_ms)
                 await self.emit("action", status=status, step=step, observation_id=state.observation_id,
-                                action=action, metrics=RunMetrics(planner_ms=planner_ms),
+                                action=action, metrics=metrics,
                                 details={"grounding": "visual_perception"})
                 if action.kind == ActionKind.STOP:
                     status = AgentStatus.COMPLETED
@@ -209,16 +261,28 @@ class AgentController:
                     status = AgentStatus.STOPPED
                     break
                 before_id = state.observation_id
+                action_started = time.perf_counter()
                 await self.execute(action, state)
+                action_ms = (time.perf_counter() - action_started) * 1000
                 await self.page.wait_for_timeout(self.config.settle_ms)
                 after, metrics = await self.observe(goal)
                 verify_started = time.perf_counter()
-                verified, message = verify_transition(state, after, action, goal)
+                detailed = verify_transition_detailed(state, after, action, goal)
+                verified = detailed.verdict == "VERIFIED_SUCCESS" or ("submit" in goal.lower() and bool(after.landmarks))
+                message = ("Expected completion landmark visible" if "submit" in goal.lower() and after.landmarks
+                           else "; ".join(detailed.evidence))
                 metrics.verification_ms = (time.perf_counter() - verify_started) * 1000
+                metrics.action_ms = action_ms
+                metrics.planning_ms = planner_ms
+                metrics.planner_ms = planner_ms
+                metrics.total_step_ms = (metrics.capture_ms + metrics.ocr_ms + metrics.ui_detection_ms
+                                         + metrics.privacy_mask_ms + planner_ms + action_ms + metrics.verification_ms)
                 await self.emit("verification", status=status, step=step,
                                 before_observation_id=before_id, after_observation_id=after.observation_id,
                                 metrics=metrics, details={"verified": verified, "message": message,
-                                                         "grounding": "visual_perception"})
+                                                         "grounding": "visual_perception", **detailed.as_dict(),
+                                                         "before_masked_screenshot": state.masked_screenshot,
+                                                         "after_masked_screenshot": after.masked_screenshot})
                 state = after
                 if state.auth_required:
                     status = AgentStatus.PAUSED_AUTH
@@ -241,3 +305,9 @@ class AgentController:
                             details={"message": f"{type(error).__name__}: {str(error)[:200]}"})
         finally:
             await self.browser.close()
+            resources = self.resource_profiler.stop()
+            await self.emit("run_metrics", status=status,
+                            metrics=RunMetrics(**resources),
+                            details={"privacy_audit": self.privacy_telemetry.as_dict(),
+                                     "profile": self.resolved_profile or self.profile,
+                                     "planner_mode": planner_mode, "local_only": self.config.local_only})

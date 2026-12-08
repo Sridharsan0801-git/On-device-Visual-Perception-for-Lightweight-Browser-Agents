@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field, HttpUrl
 from .config import settings
 from .controller import AgentController
 from .models import AgentEvent, AgentStatus, BenchmarkResult
+from .privacy_audit import canary_leak_self_test
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,7 +36,8 @@ class RunRequest(BaseModel):
     target_url: str = Field(min_length=8, max_length=2048)
     goal: str = Field(min_length=1, max_length=500)
     visible: bool = True
-    planner_mode: str = "deterministic"
+    planner_mode: str = "local_only"
+    perception_profile: str = "balanced_cpu"
 
 
 @dataclass
@@ -60,20 +62,32 @@ sessions: dict[str, RunSession] = {}
 
 @app.get("/api/health")
 async def health() -> dict[str, object]:
-    return {"status": "ok", "planner_modes": ["deterministic", "llm"], "max_steps": 10}
+    return {"status": "ok", "planner_modes": ["local_only", "sanitized_llm"],
+            "local_only": settings.local_only, "profiles": ["fast_cpu", "balanced_cpu", "high_accuracy_cpu", "auto_adaptive"],
+            "max_steps": 10}
+
+
+@app.get("/api/privacy/self-test")
+async def privacy_self_test() -> dict[str, object]:
+    return canary_leak_self_test()
 
 
 @app.post("/api/runs", status_code=202)
 async def start_run(request: RunRequest) -> dict[str, str]:
-    if request.planner_mode not in {"deterministic", "llm"}:
-        raise HTTPException(422, "planner_mode must be deterministic or llm")
+    if request.planner_mode not in {"local_only", "sanitized_llm", "deterministic", "llm"}:
+        raise HTTPException(422, "planner_mode must be local_only or sanitized_llm")
+    if request.planner_mode in {"sanitized_llm", "llm"} and settings.local_only:
+        raise HTTPException(403, "LOCAL_ONLY is enabled; sanitized LLM planning is disabled")
+    if request.perception_profile not in {"fast_cpu", "balanced_cpu", "high_accuracy_cpu", "auto_adaptive"}:
+        raise HTTPException(422, "Unsupported CPU perception profile")
     if not request.target_url.startswith(("http://", "https://")):
         raise HTTPException(422, "target_url must use HTTP or HTTPS")
     controller = AgentController(lambda event: session.publish(event))
     controller.run_id = uuid.uuid4().hex[:12]
     session = RunSession(controller)
     sessions[controller.run_id] = session
-    session.task = asyncio.create_task(controller.run(request.target_url, request.goal, request.visible, request.planner_mode))
+    session.task = asyncio.create_task(controller.run(request.target_url, request.goal, request.visible,
+                                                       request.planner_mode, request.perception_profile))
     return {"run_id": controller.run_id, "events_url": f"/api/runs/{controller.run_id}/events"}
 
 
@@ -129,7 +143,8 @@ async def run_events(websocket: WebSocket, run_id: str) -> None:
 
 @app.get("/api/benchmarks/latest", response_model=BenchmarkResult)
 async def latest_benchmark() -> BenchmarkResult:
-    path = ROOT / "benchmarks" / "results" / "latest.json"
+    adaptive_path = ROOT / "benchmarks" / "results" / "adaptive_latest.json"
+    path = adaptive_path if adaptive_path.exists() else ROOT / "benchmarks" / "results" / "latest.json"
     if not path.exists():
         raise HTTPException(404, "No benchmark has been run yet")
     try:

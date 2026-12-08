@@ -9,11 +9,11 @@ export function useAgent() {
   const [status, setStatus] = useState<AgentStatus>("IDLE");
   const [connected, setConnected] = useState(false);
 
-  async function start(target_url: string, goal: string, visible: boolean, planner_mode: string) {
+  async function start(target_url: string, goal: string, visible: boolean, planner_mode: string, perception_profile: string) {
     const response = await fetch(`${API}/api/runs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ target_url, goal, visible, planner_mode }),
+      body: JSON.stringify({ target_url, goal, visible, planner_mode, perception_profile }),
     });
     if (!response.ok) throw new Error((await response.text()).slice(0, 240));
     const payload = (await response.json()) as { run_id: string };

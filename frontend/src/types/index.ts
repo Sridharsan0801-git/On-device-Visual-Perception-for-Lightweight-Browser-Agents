@@ -5,6 +5,7 @@ export interface SafeVisualElement {
   visual_id: string;
   safe_text: string;
   role: string;
+  element_type?: string;
   label: string;
   filled: boolean;
   confidence: number;
@@ -42,7 +43,24 @@ export interface RunMetrics {
   privacy_ms: number;
   planner_ms: number;
   verification_ms: number;
+  capture_ms?: number;
+  ocr_ms?: number;
+  ui_detection_ms?: number;
+  privacy_mask_ms?: number;
+  planning_ms?: number;
+  action_ms?: number;
+  total_step_ms?: number;
+  baseline_rss_mb?: number;
+  peak_rss_mb?: number;
+  inference_memory_delta_mb?: number;
+  tracemalloc_peak_mb?: number;
+  process_cpu_mean_percent?: number;
+  process_cpu_peak_percent?: number;
+  system_cpu_mean_percent?: number;
+  system_cpu_peak_percent?: number;
   raw_image_bytes_uploaded: 0;
+  raw_dom_bytes_uploaded?: 0;
+  outbound_context_bytes?: number;
 }
 
 export interface AgentEvent {
@@ -70,4 +88,5 @@ export interface BenchmarkResult {
   environment: string;
   metrics: Record<string, number>;
   cases: Array<Record<string, unknown>>;
+  details?: Record<string, unknown>;
 }

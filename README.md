@@ -62,6 +62,14 @@ python benchmarks\run_benchmark.py
 
 The benchmark writes `benchmarks/results/latest.json` and `latest.md`. Its schema is `BenchmarkResult` in `backend/app/models.py`, shared with `frontend/src/types/index.ts` and the dashboard's Benchmarks view. OCR milliseconds are measured on the local synthetic fixture; PII scores use the labeled fixture strings.
 
+## Research Add-On
+
+Runs default to `LOCAL_ONLY=true`, which blocks sanitized LLM planner requests. To explicitly enable the optional planner ablation, set `LOCAL_ONLY=false`, `LLM_BASE_URL`, and `LLM_MODEL` in the backend process; requests contain only the validated, geometry-free `SafeAgentContext`. `GET /api/privacy/self-test` runs the synthetic canary check.
+
+Select a run profile with `PERCEPTION_PROFILE=fast_cpu|balanced_cpu|high_accuracy_cpu|auto_adaptive`. Auto-adaptive mode measures the three local CPU profiles and chooses the fastest candidate meeting `ACCURACY_BUDGET` and `LATENCY_BUDGET_MS` (defaults `0.85` and `800`). Its candidate-retention value is a local proxy, not DOM-ground-truth accuracy.
+
+Run the evaluation harness with `python benchmarks/adaptive_bench.py`. It benchmarks all three profiles on the local travel form and the public Expand Testing and Herokuapp table sandboxes, extracts DOM boxes locally for evaluation only, and writes measured JSON/Markdown to `benchmarks/results/adaptive_latest.*`. Use `--skip-public` for offline fixture-only runs. The dashboard loads this adaptive result when present and exposes CSV, Markdown, and LaTeX profile-table exports.
+
 ## Controls and Limits
 
 - Maximum 10 action steps per run; each action consumes one observation binding.

@@ -126,3 +126,21 @@ class PerceptionEngine:
                 width=max(1, min(w, width - x)), height=max(1, min(h, height - y)),
             ))
         return elements, lines, contours
+
+    def perceive_detailed(self, image: np.ndarray) -> tuple[
+        list[UIElement], list[OCRLine], list[tuple[int, int, int, int]], float, float
+    ]:
+        """Return typed visual candidates and separate OCR/detection timings."""
+        import time
+
+        from .perception_ui import OCRBox, detect_visual_elements
+
+        started = time.perf_counter()
+        lines = self._read_ocr(image)
+        ocr_ms = (time.perf_counter() - started) * 1000
+        boxes = [OCRBox(line.text, line.confidence, line.x, line.y, line.width, line.height) for line in lines]
+        detection_started = time.perf_counter()
+        elements = detect_visual_elements(image, boxes)
+        contours = self._contours(image)
+        detection_ms = (time.perf_counter() - detection_started) * 1000
+        return elements, lines, contours, ocr_ms, detection_ms
