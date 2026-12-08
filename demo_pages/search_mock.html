@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Route Search</title>
+  <style>
+    body{margin:0;background:#f4f3ed;color:#25332d;font:16px Arial,sans-serif}.page{max-width:820px;margin:68px auto;padding:28px}.brand{color:#4d765f;font-size:12px;font-weight:bold;letter-spacing:1px}h1{font-size:30px}.search{display:flex;gap:8px;margin:24px 0}.search input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid #cbd5cb;border-radius:4px;font-size:15px}.search button{padding:0 19px;border:0;border-radius:4px;background:#35715a;color:white;font-weight:bold}.results{padding:17px 0;border-top:1px solid #dce2d8}.results strong{color:#395b48}.results p{color:#69786f}
+  </style>
+</head>
+<body><main class="page"><div class="brand">FIELD NOTES / ROUTES</div><h1>Find a coastal connection</h1><form class="search" id="search"><input aria-label="Search routes" placeholder="City or route"><button type="submit">Search</button></form><section class="results" id="results"><strong>Local route finder</strong><p>Search local route notes and connections.</p></section><script>document.getElementById('search').addEventListener('submit',event=>{event.preventDefault();const query=document.querySelector('input').value;document.getElementById('results').innerHTML='<strong>Routes for '+query.replace(/[<>]/g,'')+'</strong><p>Coastal express · Daily departures</p>';});</script></main></body>
+</html>

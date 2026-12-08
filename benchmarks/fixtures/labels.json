@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "fixture": "synthetic_privacy_screen",
+  "expected_categories": ["email", "phone", "api_key", "government_id"],
+  "samples": [
+    {"name": "email", "text": "Contact alex.morgan@example.test", "category": "email"},
+    {"name": "phone", "text": "Call +1 503 555 0142", "category": "phone"},
+    {"name": "api_key", "text": "Use key sk-localtest123456789012345", "category": "api_key"},
+    {"name": "government_id", "text": "ID 123-45-6789", "category": "government_id"},
+    {"name": "safe_departure", "text": "Departure city Portland", "category": null},
+    {"name": "safe_landmark", "text": "Form Submitted", "category": null}
+  ]
+}

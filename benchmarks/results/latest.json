@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "local-20261208T073446Z",
+  "created_at": "2026-12-08T07:34:46.173958+00:00",
+  "environment": "Windows 11 · Python 3.14.2 · OCR rapidocr",
+  "metrics": {
+    "pii_precision": 1.0,
+    "pii_recall": 1.0,
+    "pii_f1": 1.0,
+    "redaction_preservation": 1.0,
+    "cold_ocr_ms": 6271.003,
+    "warm_ocr_ms": 1930.651
+  },
+  "cases": [
+    {
+      "name": "email",
+      "expected": "email",
+      "detected": "email",
+      "redacted": "Contact [REDACTED]",
+      "result": "pass"
+    },
+    {
+      "name": "phone",
+      "expected": "phone",
+      "detected": "phone",
+      "redacted": "Call [REDACTED]",
+      "result": "pass"
+    },
+    {
+      "name": "api_key",
+      "expected": "api_key",
+      "detected": "api_key",
+      "redacted": "Use key [REDACTED]",
+      "result": "pass"
+    },
+    {
+      "name": "government_id",
+      "expected": "government_id",
+      "detected": "government_id",
+      "redacted": "ID [REDACTED]",
+      "result": "pass"
+    },
+    {
+      "name": "safe_departure",
+      "expected": "no PII",
+      "detected": "none",
+      "redacted": "Departure city Portland",
+      "result": "pass"
+    },
+    {
+      "name": "safe_landmark",
+      "expected": "no PII",
+      "detected": "none",
+      "redacted": "Form Submitted",
+      "result": "pass"
+    }
+  ]
+}

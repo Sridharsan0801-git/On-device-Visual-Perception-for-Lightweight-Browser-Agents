@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Travel Registration</title>
+  <style>
+    body{margin:0;background:#f1f5f2;color:#23352d;font:16px Arial,sans-serif}.wrap{max-width:780px;margin:48px auto;padding:32px;background:#fff;border:1px solid #dce5df;border-radius:8px}h1{margin-top:0;font-size:26px}.lead{color:#697a70}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:grid;gap:7px;color:#42564a;font-size:13px;font-weight:600}input,select{height:40px;padding:0 10px;border:1px solid #cbd8ce;border-radius:4px;font-size:14px}.wide{grid-column:1/-1}.check{display:flex;align-items:center;gap:8px;font-weight:400}.check input{height:auto}button{padding:12px 18px;border:0;border-radius:4px;background:#286c55;color:white;font-size:14px;font-weight:600}#confirmation{display:none;margin-top:18px;padding:16px;border-left:4px solid #43886a;background:#eaf4ed;color:#28563e;font-weight:600}@media(max-width:600px){.wrap{margin:15px;padding:20px}.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Local Travel Registration</h1>
+    <p class="lead">Complete your traveler details to reserve a place on the coastal field visit.</p>
+    <form id="travel-form" class="grid">
+      <label>Full name<input name="name" autocomplete="name" value="Alex Morgan"></label>
+      <label>Email address<input name="email" type="email" autocomplete="email" value="alex.morgan@example.test"></label>
+      <label>Departure city<input name="city" value="Portland"></label>
+      <label>Travel date<input name="date" type="date" value="2027-05-14"></label>
+      <label class="wide">Emergency phone<input name="phone" type="tel" value="+1 503 555 0142"></label>
+      <label class="check wide"><input type="checkbox" checked> I agree to the local field visit guidelines</label>
+      <button class="wide" type="submit">Submit registration</button>
+    </form>
+    <div id="confirmation" role="status">Form Submitted — your local registration is complete.</div>
+  </main>
+  <script>document.getElementById('travel-form').addEventListener('submit',event=>{event.preventDefault();document.getElementById('confirmation').style.display='block';});</script>
+</body>
+</html>
